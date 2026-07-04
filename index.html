@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>Dükkan Kasa Kapanış | Gün Sonu Tablosu</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #e8ecf1;
+      font-family: 'Segoe UI', 'Calibri', 'Roboto', sans-serif;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .excel-container {
+      width: 100%;
+      max-width: 850px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #b0b0b0;
+      overflow: hidden;
+    }
+
+    /* Üst araç çubuğu */
+    .toolbar {
+      background: #f5f5f5;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid #c0c0c0;
+      flex-wrap: wrap;
+    }
+    .toolbar .title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #1a3b34;
+      margin-right: 8px;
+      white-space: nowrap;
+    }
+    .toolbar label {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: #333;
+      white-space: nowrap;
+    }
+    #monthInput {
+      padding: 6px 10px;
+      border: 1px solid #a0a0a0;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      background: white;
+    }
+    .toolbar button {
+      background: white;
+      border: 1px solid #a0a0a0;
+      padding: 7px 16px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .toolbar button:hover {
+      background: #e5e5e5;
+    }
+    .toolbar button.primary {
+      background: #1a5c47;
+      color: white;
+      border-color: #134a38;
+    }
+    .toolbar button.primary:hover {
+      background: #134a38;
+    }
+    .toolbar button.danger {
+      background: #fff5f5;
+      color: #c0392b;
+      border-color: #e0b4b4;
+    }
+    .toolbar button.danger:hover {
+      background: #fde8e8;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .cell-ref {
+      font-size: 0.75rem;
+      background: #fafafa;
+      padding: 4px 12px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      color: #444;
+      font-weight: 500;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    /* Tablo alanı */
+    .table-wrapper {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 60vh;
+      background: white;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 650px;
+      font-size: 0.85rem;
+    }
+    th {
+      background: #eaeef3;
+      font-weight: 700;
+      color: #1e293b;
+      padding: 10px 8px;
+      text-align: center;
+      border: 1px solid #c0c0c0;
+      border-bottom: 2px solid #999;
+      font-size: 0.75rem;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    th:first-child {
+      min-width: 40px;
+      width: 40px;
+    }
+    td {
+      border: 1px solid #d0d0d0;
+      padding: 4px 2px;
+      height: 36px;
+      text-align: center;
+    }
+    td input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      padding: 4px 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      background: transparent;
+      text-align: center;
+      font-weight: 500;
+      color: #1e293b;
+    }
+    td input:focus {
+      background: #e8f0fe;
+      box-shadow: inset 0 0 0 2px #1a5c47;
+      border-radius: 2px;
+    }
+    td input.amount-input {
+      text-align: right;
+      font-weight: 600;
+    }
+    td input.calc-input {
+      background: #f9fafb;
+      font-weight: 700;
+      color: #0b3d2e;
+      cursor: default;
+    }
+    td input.calc-input:focus {
+      background: #f0f4f2;
+      box-shadow: inset 0 0 0 2px #888;
+    }
+    .row-num {
+      background: #f8f8f8;
+      color: #888;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+    .delete-cell {
+      padding: 0;
+      width: 40px;
+      min-width: 40px;
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #aaa;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .delete-btn:hover {
+      color: #cc0000;
+    }
+
+    /* Alt özet satırı */
+    tfoot td {
+      background: #eef2f7;
+      font-weight: 700;
+      border-top: 2px solid #999;
+      padding: 8px 6px;
+      font-size: 0.9rem;
+    }
+    tfoot td input {
+      font-weight: 700;
+      background: transparent;
+      text-align: right;
+    }
+
+    /* Durum çubuğu */
+    .status-bar {
+      background: #f5f5f5;
+      padding: 6px 16px;
+      font-size: 0.75rem;
+      color: #444;
+      display: flex;
+      gap: 16px;
+      border-top: 1px solid #ccc;
+      flex-wrap: wrap;
+    }
+    .status-bar strong {
+      color: #1a3b34;
+    }
+
+    /* Boş mesaj */
+    .empty-msg {
+      text-align: center;
+      padding: 24px;
+      color: #999;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+<div class="excel-container">
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <span class="title">📊 Gün Sonu Kasa Tablosu</span>
+    <label>📅 Ay:</label>
+    <input type="month" id="monthInput" value="2026-04">
+    <button id="addRowBtn" class="primary">+ Yeni Gün Satırı</button>
+    <button id="fillMonthBtn">📋 Ayın Tüm Günlerini Doldur</button>
+    <button id="clearBtn" class="danger">🗑 Ayı Temizle</button>
+    <span class="spacer"></span>
+    <span class="cell-ref" id="activeCell">A1</span>
+  </div>
+
+  <!-- Tablo -->
+  <div class="table-wrapper">
+    <table id="excelTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>📅 Tarih</th>
+          <th>💵 Nakit Gelir</th>
+          <th>💳 Kart Gelir</th>
+          <th>📉 Gider</th>
+          <th>🔒 Kasa Kapanış</th>
+          <th class="delete-cell"></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot id="tableFoot"></tfoot>
+    </table>
+  </div>
+
+  <!-- Durum çubuğu -->
+  <div class="status-bar">
+    <span>📋 <strong id="dayCount">0 gün</strong></span>
+    <span>💵 Toplam Nakit: <strong id="totalNakit">0₺</strong></span>
+    <span>💳 Toplam Kart: <strong id="totalKart">0₺</strong></span>
+    <span>📉 Toplam Gider: <strong id="totalGider">0₺</strong></span>
+    <span>🔒 Ay Sonu Kasa: <strong id="totalKasa">0₺</strong></span>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const STORAGE_KEY = 'gunsonu_kasa_verileri';
+    
+    // Veri yapısı: her satır { id, date, nakit, kart, gider }
+    let records = [];
+    
+    // DOM elemanları
+    const monthInput = document.getElementById('monthInput');
+    const tableBody = document.getElementById('tableBody');
+    const tableFoot = document.getElementById('tableFoot');
+    const addRowBtn = document.getElementById('addRowBtn');
+    const fillMonthBtn = document.getElementById('fillMonthBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const activeCellEl = document.getElementById('activeCell');
+    const dayCountEl = document.getElementById('dayCount');
+    const totalNakitEl = document.getElementById('totalNakit');
+    const totalKartEl = document.getElementById('totalKart');
+    const totalGiderEl = document.getElementById('totalGider');
+    const totalKasaEl = document.getElementById('totalKasa');
+    
+    // ----- DEPOLAMA -----
+    function loadAll() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch(e) { return {}; }
+    }
+    
+    function saveAll(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+    
+    function getSelectedMonth() {
+      return monthInput.value;
+    }
+    
+    function loadMonthData() {
+      const all = loadAll();
+      records = all[getSelectedMonth()] || [];
+    }
+    
+    function saveMonthData() {
+      const all = loadAll();
+      all[getSelectedMonth()] = records;
+      saveAll(all);
+    }
+    
+    // ----- HESAPLAMA -----
+    function getKasa(row) {
+      const nakit = parseFloat(row.nakit) || 0;
+      const kart = parseFloat(row.kart) || 0;
+      const gider = parseFloat(row.gider) || 0;
+      return nakit + kart - gider;
+    }
+    
+    function getTotals() {
+      let nakit = 0, kart = 0, gider = 0;
+      records.forEach(r => {
+        nakit += parseFloat(r.nakit) || 0;
+        kart += parseFloat(r.kart) || 0;
+        gider += parseFloat(r.gider) || 0;
+      });
+      return { nakit, kart, gider, kasa: nakit + kart - gider };
+    }
+    
+    function formatCurrency(val) {
+      return val.toFixed(2) + ' ₺';
+    }
+    
+    // ----- TABLO RENDER -----
+    function renderTable() {
+      tableBody.innerHTML = '';
+      
+      if (records.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="7" class="empty-msg">Henüz gün kaydı yok. "Yeni Gün Satırı" ekleyin veya "Ayın Tüm Günlerini Doldur" butonunu kullanın.</td></tr>`;
+      } else {
+        records.forEach((row, index) => {
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-id', row.id);
+          tr.setAttribute('data-index', index);
+          
+          // Satır no
+          const tdNum = document.createElement('td');
+          tdNum.className = 'row-num';
+          tdNum.textContent = index + 1;
+          
+          // Tarih
+          const tdDate = document.createElement('td');
+          const inpDate = document.createElement('input');
+          inpDate.type = 'date';
+          inpDate.value = row.date || '';
+          inpDate.addEventListener('input', (e) => {
+            updateField(index, 'date', e.target.value);
+          });
+          inpDate.addEventListener('focus', () => activeCellEl.textContent = `Tarih (Gün ${index+1})`);
+          tdDate.appendChild(inpDate);
+          
+          // Nakit
+          const tdNakit = document.createElement('td');
+          const inpNakit = document.createElement('input');
+          inpNakit.type = 'number';
+          inpNakit.step = '0.01';
+          inpNakit.min = '0';
+          inpNakit.placeholder = '0.00';
+          inpNakit.className = 'amount-input';
+          inpNakit.value = row.nakit || '';
+          inpNakit.addEventListener('input', (e) => {
+            updateField(index, 'nakit', e.target.value);
+            updateKasaCell(index);
+          });
+          inpNakit.addEventListener('focus', () => activeCellEl.textContent = `Nakit (Gün ${index+1})`);
+          tdNakit.appendChild(inpNakit);
+          
+          // Kart
+          const tdKart = document.createElement('td');
+          const inpKart = document.createElement('input');
+          inpKart.type = 'number';
+          inpKart.step = '0.01';
+          inpKart.min = '0';
+          inpKart.placeholder = '0.00';
+          inpKart.className = 'amount-input';
+          inpKart.value = row.kart || '';
+          inpKart.addEventListener('input', (e) => {
+            updateField(index, 'kart', e.target.value);
+            updateKasaCell(index);
+          });
+          inpKart.addEventListener('focus', () => activeCellEl.textContent = `Kart (Gün ${index+1})`);
+          tdKart.appendChild(inpKart);
+          
+          // Gider
+          const tdGider = document.createElement('td');
+          const inpGider = document.createElement('input');
+          inpGider.type = 'number';
+          inpGider.step = '0.01';
+          inpGider.min = '0';
+          inpGider.placeholder = '0.00';
+          inpGider.className = 'amount-input';
+          inpGider.value = row.gider || '';
+          inpGider.addEventListener('input', (e) => {
+            updateField(index, 'gider', e.target.value);
+            updateKasaCell(index);
+          });
+          inpGider.addEventListener('focus', () => activeCellEl.textContent = `Gider (Gün ${index+1})`);
+          tdGider.appendChild(inpGider);
+          
+          // Kasa (hesaplanan)
+          const tdKasa = document.createElement('td');
+          const inpKasa = document.createElement('input');
+          inpKasa.type = 'text';
+          inpKasa.className = 'calc-input amount-input';
+          inpKasa.readOnly = true;
+          inpKasa.value = formatCurrency(getKasa(row));
+          inpKasa.addEventListener('focus', () => activeCellEl.textContent = `Kasa (Gün ${index+1}) - Otomatik`);
+          tdKasa.appendChild(inpKasa);
+          
+          // Sil
+          const tdDel = document.createElement('td');
+          tdDel.className = 'delete-cell';
+          const delBtn = document.createElement('button');
+          delBtn.className = 'delete-btn';
+          delBtn.innerHTML = '✕';
+          delBtn.title = 'Bu günü sil';
+          delBtn.addEventListener('click', () => deleteRow(index));
+          tdDel.appendChild(delBtn);
+          
+          tr.appendChild(tdNum);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdNakit);
+          tr.appendChild(tdKart);
+          tr.appendChild(tdGider);
+          tr.appendChild(tdKasa);
+          tr.appendChild(tdDel);
+          tableBody.appendChild(tr);
+        });
+      }
+      
+      renderFooter();
+      updateStatusBar();
+    }
+    
+    function updateKasaCell(index) {
+      const row = records[index];
+      if (!row) return;
+      const kasa = getKasa(row);
+      const tr = tableBody.querySelector(`tr[data-index="${index}"]`);
+      if (tr) {
+        const kasaInput = tr.querySelector('td:nth-child(6) input');
+        if (kasaInput) {
+          kasaInput.value = formatCurrency(kasa);
+        }
+      }
+      renderFooter();
+      updateStatusBar();
+    }
+    
+    function renderFooter() {
+      tableFoot.innerHTML = '';
+      const totals = getTotals();
+      
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td colspan="2" style="text-align:right; padding-right:12px;">📊 AY TOPLAMI</td>
+        <td><input type="text" class="amount-input" value="${formatCurrency(totals.nakit)}" readonly style="text-align:right; font-weight:700; background:transparent; border:none; width:100%;"></td>
+        <td><input type="text" class="amount-input" value="${formatCurrency(totals.kart)}" readonly style="text-align:right; font-weight:700; background:transparent; border:none; width:100%;"></td>
+        <td><input type="text" class="amount-input" value="${formatCurrency(totals.gider)}" readonly style="text-align:right; font-weight:700; background:transparent; border:none; width:100%;"></td>
+        <td><input type="text" class="amount-input" value="${formatCurrency(totals.kasa)}" readonly style="text-align:right; font-weight:700; background:transparent; border:none; width:100%; color:#0b3d2e;"></td>
+        <td></td>
+      `;
+      tableFoot.appendChild(tr);
+    }
+    
+    function updateStatusBar() {
+      const totals = getTotals();
+      dayCountEl.textContent = records.length + ' gün';
+      totalNakitEl.textContent = formatCurrency(totals.nakit);
+      totalKartEl.textContent = formatCurrency(totals.kart);
+      totalGiderEl.textContent = formatCurrency(totals.gider);
+      totalKasaEl.textContent = formatCurrency(totals.kasa);
+    }
+    
+    // ----- VERİ İŞLEMLERİ -----
+    function updateField(index, field, value) {
+      if (index >= 0 && index < records.length) {
+        records[index][field] = value;
+        saveMonthData();
+      }
+    }
+    
+    function addRow(dateStr = '') {
+      const newRow = {
+        id: Date.now() + Math.random().toString(36),
+        date: dateStr || '',
+        nakit: '',
+        kart: '',
+        gider: ''
+      };
+      records.push(newRow);
+      saveMonthData();
+      renderTable();
+      
+      // Yeni satıra scroll ve focus
+      setTimeout(() => {
+        const rows = tableBody.querySelectorAll('tr[data-id]');
+        const lastRow = rows[rows.length - 1];
+        if (lastRow) {
+          lastRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const dateInput = lastRow.querySelector('input[type="date"]');
+          if (dateInput) dateInput.focus();
+        }
+      }, 50);
+    }
+    
+    function deleteRow(index) {
+      if (confirm('Bu gün kaydını silmek istediğinize emin misiniz?')) {
+        records.splice(index, 1);
+        saveMonthData();
+        renderTable();
+      }
+    }
+    
+    function fillAllDaysOfMonth() {
+      const month = getSelectedMonth();
+      if (!month) return;
+      
+      const [year, monthNum] = month.split('-').map(Number);
+      const daysInMonth = new Date(year, monthNum, 0).getDate();
+      
+      // Mevcut tarihleri al
+      const existingDates = new Set(records.map(r => r.date).filter(Boolean));
+      
+      let addedCount = 0;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        if (!existingDates.has(dateStr)) {
+          records.push({
+            id: Date.now() + Math.random().toString(36) + day,
+            date: dateStr,
+            nakit: '',
+            kart: '',
+            gider: ''
+          });
+          addedCount++;
+        }
+      }
+      
+      if (addedCount > 0) {
+        // Tarihe göre sırala
+        records.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        saveMonthData();
+        renderTable();
+        alert(`${addedCount} yeni gün eklendi. Ayın tüm günleri tabloda.`);
+      } else {
+        alert('Ayın tüm günleri zaten tabloda mevcut.');
+      }
+    }
+    
+    function clearMonth() {
+      const month = getSelectedMonth();
+      const monthNames = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+      const [y, m] = month.split('-');
+      const monthStr = `${monthNames[parseInt(m)-1]} ${y}`;
+      
+      if (confirm(`${monthStr} ayına ait TÜM gün sonu kayıtlarını silmek istediğinize emin misiniz?`)) {
+        records = [];
+        saveMonthData();
+        renderTable();
+      }
+    }
+    
+    // ----- OLAY DİNLEYİCİLER -----
+    addRowBtn.addEventListener('click', () => addRow());
+    fillMonthBtn.addEventListener('click', fillAllDaysOfMonth);
+    clearBtn.addEventListener('click', clearMonth);
+    
+    monthInput.addEventListener('change', () => {
+      loadMonthData();
+      renderTable();
+    });
+    
+    // Tablo tıklama ile aktif hücre
+    tableBody.addEventListener('click', (e) => {
+      const td = e.target.closest('td');
+      if (td) {
+        const row = td.closest('tr');
+        if (row && row.getAttribute('data-index') !== null) {
+          const idx = parseInt(row.getAttribute('data-index')) + 1;
+          const colIdx = Array.from(row.children).indexOf(td);
+          const cols = ['#', 'Tarih', 'Nakit', 'Kart', 'Gider', 'Kasa', 'Sil'];
+          activeCellEl.textContent = `${cols[colIdx] || ''} (Gün ${idx})`;
+        }
+      }
+    });
+    
+    // Klavye: Ctrl+Enter = yeni satır
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        addRow();
+      }
+    });
+    
+    // ----- BAŞLANGIÇ -----
+    function init() {
+      if (!monthInput.value) monthInput.value = '2026-04';
+      loadMonthData();
+      renderTable();
+    }
+    
+    init();
+  })();
+</script>
+</body>
+</html>
